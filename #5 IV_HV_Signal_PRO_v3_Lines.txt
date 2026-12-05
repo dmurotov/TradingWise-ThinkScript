@@ -1,0 +1,794 @@
+# IV / HV SIGNAL PRO v3 — FIXED
+# TradingWise Intelligence™
+
+declare lower;
+
+# ============================================================
+# PURPOSE / НАЗНАЧЕНИЕ
+#
+# - Determine whether implied volatility is relatively
+#   expensive or cheap compared with historical volatility.
+# - Compare IV and HV on the same annualized scale.
+# - Display BUY VOL / SELL VOL / NEUTRAL signals.
+#
+# - Определить, дорогая или дешевая implied volatility
+#   относительно исторической волатильности.
+# - Сравнить IV и HV на одинаковой годовой шкале.
+# - Отобразить BUY VOL / SELL VOL / NEUTRAL.
+#
+# Histogram = IV/HV - 1
+# ============================================================
+
+
+# =========================
+# INPUTS / ВХОДНЫЕ ПАРАМЕТРЫ
+# =========================
+
+input periodLength = 20;
+
+input useCustomIV = no;
+input customIV = 0.30;
+
+# Intraday thresholds
+# Пороговые значения для внутридневных графиков
+
+input intradayUpperThreshold = 1.05;
+input intradayLowerThreshold = 0.95;
+
+# Daily / higher timeframe thresholds
+# Пороговые значения для дневных и старших таймфреймов
+
+input higherTFUpperThreshold = 1.25;
+input higherTFLowerThreshold = 0.75;
+
+input showSmileSkewNote = no;
+
+
+# =========================
+# AGGREGATION / ТАЙМФРЕЙМ
+# =========================
+
+def aggregationPeriod = GetAggregationPeriod();
+
+Assert(
+    aggregationPeriod >= AggregationPeriod.MIN,
+    "Study can only be calculated for time-aggregated charts: "
+    + aggregationPeriod
+);
+
+
+# =========================
+# BARS PER DAY
+# КОЛИЧЕСТВО БАРОВ В ДЕНЬ
+# =========================
+
+def barsPerDay =
+    (RegularTradingEnd(GetYYYYMMDD())
+    - RegularTradingStart(GetYYYYMMDD()))
+    / aggregationPeriod;
+
+
+# =========================
+# BARS PER YEAR
+# КОЛИЧЕСТВО БАРОВ В ГОД
+# =========================
+#
+# Intraday / Внутридневной:
+#     252 trading days x bars/day
+#
+# Daily / Дневной:
+#     ~252 bars/year
+#
+# Weekly / Недельный:
+#     ~52 bars/year
+#
+# Monthly / Месячный:
+#     ~12 bars/year
+# =========================
+
+def barsPerYear =
+    if aggregationPeriod >= AggregationPeriod.MONTH then 12
+    else if aggregationPeriod >= AggregationPeriod.WEEK then 52
+    else if aggregationPeriod >= AggregationPeriod.DAY
+        then 252 * AggregationPeriod.DAY / aggregationPeriod
+    else 252 * barsPerDay;
+
+
+# =========================
+# LOG RETURNS
+# ЛОГАРИФМИЧЕСКАЯ ДОХОДНОСТЬ
+# =========================
+
+def closeLogReturn =
+    Log(close / close[1]);
+
+
+# =========================
+# HISTORICAL VOLATILITY
+# ИСТОРИЧЕСКАЯ ВОЛАТИЛЬНОСТЬ
+# =========================
+#
+# HV is annualized using the estimated number
+# of bars per year.
+#
+# HV приводится к годовой шкале с использованием
+# расчетного количества баров в год.
+# =========================
+
+def rawHV =
+    StDev(closeLogReturn, periodLength);
+
+def HV =
+    rawHV * Sqrt(barsPerYear);
+
+
+# =========================
+# IMPLIED VOLATILITY
+# ПОДРАЗУМЕВАЕМАЯ ВОЛАТИЛЬНОСТЬ
+# =========================
+
+def IV =
+    if useCustomIV
+    then customIV
+    else imp_volatility();
+
+
+# =========================
+# IV / HV RATIO
+# СООТНОШЕНИЕ IV / HV
+# =========================
+
+def IVHV =
+    if HV > 0
+    then IV / HV
+    else Double.NaN;
+
+
+# =========================
+# ADAPTIVE THRESHOLDS
+# АДАПТИВНЫЕ ПОРОГИ
+# =========================
+#
+# Intraday / Внутридневной:
+#     0.95 / 1.05
+#
+# Daily and higher / Дневной и выше:
+#     0.75 / 1.25
+#
+# Thresholds can be adjusted in the study settings.
+# Значения можно менять в настройках индикатора.
+# =========================
+
+def isIntraday =
+    aggregationPeriod < AggregationPeriod.DAY;
+
+
+def actualUpper =
+    if isIntraday
+    then intradayUpperThreshold
+    else higherTFUpperThreshold;
+
+
+def actualLower =
+    if isIntraday
+    then intradayLowerThreshold
+    else higherTFLowerThreshold;
+
+
+# =========================
+# VOLATILITY REGIME
+# РЕЖИМ ВОЛАТИЛЬНОСТИ
+# =========================
+
+def expensiveOptions =
+    IVHV > actualUpper;
+
+def cheapOptions =
+    IVHV < actualLower;
+
+def neutralOptions =
+    !expensiveOptions and !cheapOptions;
+
+
+# =========================
+# HISTOGRAM / ГИСТОГРАММА
+# =========================
+#
+# IV/HV - 1
+#
+#  0.00 = IV = HV
+#
+# Intraday default / Внутридневные пороги:
+# +0.05 = SELL VOL threshold
+# -0.05 = BUY VOL threshold
+#
+# Daily+ default / Дневные пороги:
+# +0.25 = SELL VOL threshold
+# -0.25 = BUY VOL threshold
+# =========================
+
+plot Histogram =
+    IVHV - 1;
+
+Histogram.SetPaintingStrategy(
+    PaintingStrategy.HISTOGRAM
+);
+
+Histogram.SetLineWeight(3);
+
+Histogram.AssignValueColor(
+    if expensiveOptions then Color.RED
+    else if cheapOptions then Color.GREEN
+    else Color.GRAY
+);
+
+
+# =========================
+# ZERO LINE / НУЛЕВАЯ ЛИНИЯ
+# =========================
+
+plot ZeroLine = 0;
+
+ZeroLine.SetDefaultColor(Color.GRAY);
+ZeroLine.SetLineWeight(1);
+
+
+# =========================
+# UPPER THRESHOLD
+# ВЕРХНИЙ ПОРОГ
+# =========================
+
+plot UpperLine =
+    actualUpper - 1;
+
+UpperLine.SetDefaultColor(Color.RED);
+UpperLine.SetStyle(Curve.SHORT_DASH);
+UpperLine.SetLineWeight(1);
+
+
+# =========================
+# LOWER THRESHOLD
+# НИЖНИЙ ПОРОГ
+# =========================
+
+plot LowerLine =
+    actualLower - 1;
+
+LowerLine.SetDefaultColor(Color.GREEN);
+LowerLine.SetStyle(Curve.SHORT_DASH);
+LowerLine.SetLineWeight(1);
+
+
+# =========================
+# LABELS — DATA
+# ИНФОРМАЦИОННЫЕ МЕТКИ
+# =========================
+
+AddLabel(
+    yes,
+    "Period: " + periodLength,
+    Color.YELLOW
+);
+
+
+AddLabel(
+    yes,
+    "IV: " + AsPercent(IV),
+    Color.YELLOW
+);
+
+
+AddLabel(
+    yes,
+    "HV: " + AsPercent(HV),
+    Color.CYAN
+);
+
+
+AddLabel(
+    yes,
+    "IV/HV: " + Round(IVHV, 2),
+    if expensiveOptions then Color.RED
+    else if cheapOptions then Color.GREEN
+    else Color.GRAY
+);
+
+
+# =========================
+# LABEL — TIMEFRAME MODE
+# МЕТКА РЕЖИМА ТАЙМФРЕЙМА
+# =========================
+
+AddLabel(
+    yes,
+    if isIntraday
+    then "Mode: INTRADAY"
+    else "Mode: DAILY+",
+    if isIntraday
+    then Color.CYAN
+    else Color.WHITE
+);
+
+
+# =========================
+# LABEL — VOL REGIME
+# МЕТКА РЕЖИМА ВОЛАТИЛЬНОСТИ
+# =========================
+
+AddLabel(
+    yes,
+
+    if cheapOptions then
+        "BUY VOL | Options Cheap"
+
+    else if expensiveOptions then
+        "SELL VOL | Options Expensive"
+
+    else
+        "NEUTRAL VOL",
+
+    if cheapOptions then Color.GREEN
+    else if expensiveOptions then Color.RED
+    else Color.GRAY
+);
+
+
+# =========================
+# THRESHOLD LABEL
+# МЕТКА ПОРОГОВЫХ ЗНАЧЕНИЙ
+# =========================
+
+AddLabel(
+    yes,
+
+    "Range: "
+    + Round(actualLower, 2)
+    + " - "
+    + Round(actualUpper, 2),
+
+    Color.GRAY
+);
+
+
+# =========================
+# OPTIONAL NOTE
+# ДОПОЛНИТЕЛЬНОЕ ПРИМЕЧАНИЕ
+# =========================
+
+AddLabel(
+    showSmileSkewNote,
+    "Smile / Skew not included",
+    Color.ORANGE
+);
+
+
+# ============================================================
+# ENGLISH — HOW THE CODE WORKS
+# ============================================================
+
+# INDICATOR OVERVIEW
+#
+# IV / HV SIGNAL PRO v3 compares implied volatility
+# with annualized historical volatility to identify
+# relative volatility pricing conditions.
+#
+# The indicator automatically selects its annualization
+# factor and thresholds based on the chart timeframe.
+
+
+# INPUT PARAMETERS
+#
+# periodLength:
+# Number of bars used to calculate historical volatility.
+# Default: 20.
+#
+# useCustomIV:
+# Enables manual implied volatility input.
+#
+# customIV:
+# Manually specified implied volatility.
+# Default: 0.30, equivalent to 30%.
+#
+# intradayUpperThreshold / intradayLowerThreshold:
+# Volatility regime thresholds for intraday charts.
+#
+# higherTFUpperThreshold / higherTFLowerThreshold:
+# Volatility regime thresholds for daily and higher charts.
+#
+# showSmileSkewNote:
+# Displays a reminder that volatility smile and skew
+# are not included in the calculation.
+
+
+# HISTORICAL VOLATILITY (HV)
+#
+# Historical volatility is calculated using the standard
+# deviation of logarithmic close-to-close returns.
+#
+# Log Return = Log(Close / Previous Close)
+#
+# Annualized HV = StDev(Log Returns) * Sqrt(Bars Per Year)
+#
+# Annualization adjusts historical volatility to an annual
+# scale for comparison with annualized implied volatility.
+
+
+# IMPLIED VOLATILITY (IV)
+#
+# Implied volatility is obtained from the native
+# thinkorswim imp_volatility() function.
+#
+# Alternatively, IV can be entered manually
+# by enabling useCustomIV.
+
+
+# IV / HV RATIO
+#
+# IV/HV = Implied Volatility / Historical Volatility
+#
+# IV/HV = 1.00:
+#     Implied volatility equals historical volatility.
+#
+# IV/HV > 1.00:
+#     Implied volatility exceeds historical volatility.
+#
+# IV/HV < 1.00:
+#     Implied volatility is below historical volatility.
+#
+# Example:
+#
+# IV = 30%
+# HV = 20%
+#
+# IV/HV = 1.50
+#
+# Implied volatility is 50% higher than the measured HV.
+
+
+# HISTOGRAM
+#
+# Histogram = IV/HV - 1
+#
+# Positive values:
+#     IV exceeds HV.
+#
+# Negative values:
+#     IV is below HV.
+#
+# Zero:
+#     IV equals HV.
+#
+# Histogram colors:
+#
+# RED   — Above the upper volatility threshold.
+# GREEN — Below the lower volatility threshold.
+# GRAY  — Within the neutral volatility range.
+
+
+# INTRADAY INTERPRETATION
+# Default thresholds: 0.95 / 1.05
+#
+# IV/HV < 0.95
+#
+#     BUY VOL | Options Cheap
+#
+#     Implied volatility is relatively low compared
+#     with measured historical volatility.
+#
+#
+# IV/HV 0.95 - 1.05
+#
+#     NEUTRAL VOL
+#
+#     The ratio remains within the configured
+#     neutral volatility range.
+#
+#
+# IV/HV > 1.05
+#
+#     SELL VOL | Options Expensive
+#
+#     Implied volatility is relatively high compared
+#     with measured historical volatility.
+
+
+# DAILY / HIGHER TIMEFRAME INTERPRETATION
+# Default thresholds: 0.75 / 1.25
+#
+# IV/HV < 0.75
+#
+#     BUY VOL
+#
+#
+# IV/HV 0.75 - 1.25
+#
+#     NEUTRAL VOL
+#
+#
+# IV/HV > 1.25
+#
+#     SELL VOL
+
+
+# INFORMATION LABELS
+#
+# Period:
+#     Historical volatility calculation period.
+#
+# IV:
+#     Current implied volatility.
+#
+# HV:
+#     Annualized historical volatility.
+#
+# IV/HV:
+#     Ratio of implied to historical volatility.
+#
+# Mode:
+#     Automatically selected timeframe mode.
+#
+# Range:
+#     Active lower and upper volatility thresholds.
+#
+# Volatility Regime:
+#     BUY VOL / SELL VOL / NEUTRAL VOL.
+
+
+# IMPORTANT NOTES
+#
+# BUY VOL and SELL VOL are volatility classifications,
+# not directional signals for the underlying asset.
+#
+# BUY VOL:
+#     Long volatility / long premium bias.
+#
+# SELL VOL:
+#     Short volatility / short premium bias.
+#
+# Historical volatility measures past price movements.
+# It does not predict future realized volatility.
+#
+# Annualization uses estimated trading periods.
+# Extended-hours sessions, shortened trading sessions,
+# overnight gaps and chart aggregation may affect
+# the comparison between IV and HV.
+#
+# Using the same annualized scale does not necessarily
+# mean that IV and HV have matching time horizons.
+#
+# Volatility smile, skew and term structure are not
+# included in the calculation.
+#
+# The configured thresholds are analytical parameters,
+# not universally applicable fair-value boundaries.
+#
+# A high IV/HV ratio does not guarantee that selling
+# options will be profitable.
+#
+# A low IV/HV ratio does not guarantee that buying
+# options will be profitable.
+#
+# For educational and informational purposes only.
+
+
+# ============================================================
+# RUSSIAN — ОБЪЯСНЕНИЕ КОДА
+# ============================================================
+
+# ОПИСАНИЕ ИНДИКАТОРА
+#
+# IV / HV SIGNAL PRO v3 сравнивает подразумеваемую
+# волатильность с исторической волатильностью,
+# приведенной к годовой шкале.
+#
+# Индикатор автоматически выбирает коэффициент
+# годового пересчета и пороговые значения
+# в зависимости от таймфрейма графика.
+
+
+# ВХОДНЫЕ ПАРАМЕТРЫ
+#
+# periodLength:
+# Количество баров для расчета исторической
+# волатильности. По умолчанию: 20.
+#
+# useCustomIV:
+# Включает ручной ввод подразумеваемой волатильности.
+#
+# customIV:
+# Вручную заданное значение IV.
+# По умолчанию: 0.30, что соответствует 30%.
+#
+# intradayUpperThreshold / intradayLowerThreshold:
+# Пороговые значения для внутридневных графиков.
+#
+# higherTFUpperThreshold / higherTFLowerThreshold:
+# Пороговые значения для дневных и старших таймфреймов.
+#
+# showSmileSkewNote:
+# Отображает напоминание о том, что улыбка и перекос
+# волатильности не учитываются в расчете.
+
+
+# ИСТОРИЧЕСКАЯ ВОЛАТИЛЬНОСТЬ (HV)
+#
+# Историческая волатильность рассчитывается
+# на основе стандартного отклонения
+# логарифмической доходности цен закрытия.
+#
+# Log Return = Log(Close / Previous Close)
+#
+# Annualized HV = StDev(Log Returns) * Sqrt(Bars Per Year)
+#
+# Годовой пересчет приводит историческую волатильность
+# к годовой шкале для сравнения с подразумеваемой
+# волатильностью.
+
+
+# ПОДРАЗУМЕВАЕМАЯ ВОЛАТИЛЬНОСТЬ (IV)
+#
+# Значение IV получается из встроенной функции
+# thinkorswim imp_volatility().
+#
+# При необходимости IV можно задать вручную,
+# активировав параметр useCustomIV.
+
+
+# СООТНОШЕНИЕ IV / HV
+#
+# IV/HV = Подразумеваемая / Историческая волатильность
+#
+# IV/HV = 1.00:
+#     Подразумеваемая волатильность равна исторической.
+#
+# IV/HV > 1.00:
+#     Подразумеваемая волатильность выше исторической.
+#
+# IV/HV < 1.00:
+#     Подразумеваемая волатильность ниже исторической.
+#
+# Пример:
+#
+# IV = 30%
+# HV = 20%
+#
+# IV/HV = 1.50
+#
+# Подразумеваемая волатильность на 50% выше
+# измеренной исторической волатильности.
+
+
+# ГИСТОГРАММА
+#
+# Histogram = IV/HV - 1
+#
+# Положительные значения:
+#     IV выше HV.
+#
+# Отрицательные значения:
+#     IV ниже HV.
+#
+# Нулевое значение:
+#     IV равна HV.
+#
+# Цвета гистограммы:
+#
+# КРАСНЫЙ — Выше верхнего порога волатильности.
+# ЗЕЛЕНЫЙ — Ниже нижнего порога волатильности.
+# СЕРЫЙ   — Внутри нейтрального диапазона.
+
+
+# ИНТЕРПРЕТАЦИЯ — INTRADAY
+# Пороговые значения: 0.95 / 1.05
+#
+# IV/HV < 0.95
+#
+#     BUY VOL | Options Cheap
+#
+#     Подразумеваемая волатильность относительно низкая
+#     по сравнению с измеренной исторической.
+#
+#
+# IV/HV 0.95 - 1.05
+#
+#     NEUTRAL VOL
+#
+#     Соотношение находится внутри установленного
+#     нейтрального диапазона.
+#
+#
+# IV/HV > 1.05
+#
+#     SELL VOL | Options Expensive
+#
+#     Подразумеваемая волатильность относительно высокая
+#     по сравнению с измеренной исторической.
+
+
+# ИНТЕРПРЕТАЦИЯ — DAILY+
+# Пороговые значения: 0.75 / 1.25
+#
+# IV/HV < 0.75
+#
+#     BUY VOL
+#
+#
+# IV/HV 0.75 - 1.25
+#
+#     NEUTRAL VOL
+#
+#
+# IV/HV > 1.25
+#
+#     SELL VOL
+
+
+# ИНФОРМАЦИОННЫЕ МЕТКИ
+#
+# Period:
+#     Период расчета исторической волатильности.
+#
+# IV:
+#     Текущая подразумеваемая волатильность.
+#
+# HV:
+#     Историческая волатильность на годовой шкале.
+#
+# IV/HV:
+#     Соотношение подразумеваемой и исторической
+#     волатильности.
+#
+# Mode:
+#     Автоматически выбранный режим таймфрейма.
+#
+# Range:
+#     Активные нижний и верхний пороги.
+#
+# Volatility Regime:
+#     BUY VOL / SELL VOL / NEUTRAL VOL.
+
+
+# ВАЖНЫЕ ПРИМЕЧАНИЯ
+#
+# BUY VOL и SELL VOL являются классификацией
+# режима волатильности, а не направленными
+# сигналами базового актива.
+#
+# BUY VOL:
+#     Предпочтение long volatility / long premium.
+#
+# SELL VOL:
+#     Предпочтение short volatility / short premium.
+#
+# Историческая волатильность отражает прошлые
+# движения цены, но не предсказывает будущую
+# реализованную волатильность.
+#
+# Годовой пересчет использует расчетное количество
+# торговых периодов. Расширенные торговые сессии,
+# сокращенные торговые дни, ночные гэпы и таймфрейм
+# могут влиять на сопоставимость IV и HV.
+#
+# Одинаковая годовая шкала не обязательно означает
+# совпадение временных горизонтов IV и HV.
+#
+# Volatility Smile, Skew и Term Structure
+# не учитываются в расчете.
+#
+# Установленные пороги являются аналитическими
+# параметрами, а не универсальными границами
+# справедливой стоимости опционов.
+#
+# Высокое соотношение IV/HV не гарантирует
+# прибыльность продажи опционов.
+#
+# Низкое соотношение IV/HV не гарантирует
+# прибыльность покупки опционов.
+#
+# Только для образовательных и информационных целей.
+
+
+# ============================================================
+# TradingWise Intelligence™
+# Price Action | Volatility | Options | Market Structure
+# ============================================================

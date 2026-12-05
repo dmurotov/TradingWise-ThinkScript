@@ -1,0 +1,116 @@
+# IV Rank Script for Thinkorswim
+
+# Input / Входные параметры
+input length = 252;  # Lookback period for IV Rank calculation
+                     # Длина периода для расчета IV Rank
+
+# Calculate Historical and Current IV
+# Расчет исторической и текущей IV
+
+def historicalIV = imp_volatility();
+def currentIV = imp_volatility();
+
+# Calculate IV Rank
+# Расчет IV Rank
+
+def ivRank = RoundUp(((currentIV - Lowest(historicalIV, length)) / (Highest(historicalIV, length) - Lowest(historicalIV, length))) * 100, 0);
+
+# Plot IV Rank on Chart
+# Отображение IV Rank на графике
+
+plot ivRankPlot = ivRank;
+ivRankPlot.SetDefaultColor(GetColor(1));
+
+# Label with conditional colors
+# Метка с условным изменением цвета
+
+AddLabel(yes, "IV Rank: " + ivRank + "%",
+    if ivRank > 70 then Color.RED
+    else if ivRank > 50 then Color.MAGENTA
+    else Color.WHITE
+);
+
+# Alerts for IV Rank thresholds
+# Звуковые уведомления при достижении пороговых значений IV Rank
+
+#Alert(ivRank > 50, "IV Rank > 50%", Alert.BAR, Sound.Ding);
+#Alert(ivRank < 20, "IV Rank < 20%", Alert.BAR, Sound.Ding);
+
+
+#---------------------------------------------------------------------
+# ENGLISH — HOW THE CODE WORKS
+#---------------------------------------------------------------------
+
+# Highest(historicalIV, 252):
+# Determines the highest implied volatility (IV) over the last
+# 252 bars (approximately one trading year on a daily chart).
+
+# Lowest(historicalIV, 252):
+# Determines the lowest implied volatility over the same period.
+
+# ivRank:
+# Calculates the position of current IV within its historical
+# high-low range, expressed as a percentage.
+# The result is rounded up to the nearest integer.
+
+# AddLabel:
+# Displays the IV Rank percentage on the chart.
+
+# Label colors:
+# RED     — IV Rank above 70%.
+# MAGENTA — IV Rank above 50% and up to 70%.
+# WHITE   — IV Rank at or below 50%.
+
+# Alert function:
+# First parameter: The logical condition that triggers the alert.
+# Second parameter: The message displayed in the notification.
+# Third parameter: Alert frequency (Alert.BAR means once per bar).
+# Fourth parameter: The sound played when the alert is triggered.
+
+# Alert conditions:
+# ivRank > 50: Triggers an alert when IV Rank is above 50%.
+# ivRank < 20: Triggers an alert when IV Rank is below 20%.
+
+# Alerts are disabled by default.
+# Remove the leading # to enable them.
+
+
+#---------------------------------------------------------------------
+# RUSSIAN — ОБЪЯСНЕНИЕ КОДА
+#---------------------------------------------------------------------
+
+# Highest(historicalIV, 252):
+# Определяет максимальную подразумеваемую волатильность (IV)
+# за последние 252 бара (примерно один торговый год
+# на дневном графике).
+
+# Lowest(historicalIV, 252):
+# Определяет минимальную IV за тот же период.
+
+# ivRank:
+# Рассчитывает положение текущей IV между минимальным
+# и максимальным историческими значениями в процентах.
+# Результат округляется вверх до целого числа.
+
+# AddLabel:
+# Отображает значение IV Rank в процентах на графике.
+
+# Цвета метки:
+# RED     — IV Rank выше 70%.
+# MAGENTA — IV Rank выше 50%, но не более 70%.
+# WHITE   — IV Rank 50% и ниже.
+
+# Функция Alert:
+# Первый параметр — логическое условие, при выполнении
+# которого будет активирован сигнал.
+# Второй параметр — текст уведомления.
+# Третий параметр — частота уведомлений
+# (Alert.BAR означает одно уведомление за бар).
+# Четвертый параметр — воспроизводимый звуковой сигнал.
+
+# Условия уведомлений:
+# ivRank > 50: Сигнал, если IV Rank превышает 50%.
+# ivRank < 20: Сигнал, если IV Rank ниже 20%.
+
+# По умолчанию уведомления отключены.
+# Для активации необходимо удалить символ # перед Alert.

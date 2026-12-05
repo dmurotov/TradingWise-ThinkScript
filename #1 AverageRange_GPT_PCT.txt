@@ -1,0 +1,35 @@
+plot Data = close;
+#Shows the average of the true range for a period and percent of range relative
+#to the underlying.
+
+declare upper;
+
+input length = 52; # Week=52
+input displace = 0;
+
+def Range = TrueRange(High, Close, Low);
+
+
+def RangeAvg = Average(Range[-displace], length);
+
+AddLabel(yes, "Avg Range past 52 periods: " + Round(RangeAvg,2) + " PCT: " + Round((RangeAvg/Close*100.0),2) + "%", Color.YELLOW);
+
+#---------------------------------------------------------------------
+# How the code works:
+# length = 52: Specifies the number of periods used to calculate
+# the average range.
+# Range: Calculates the True Range for each period.
+# RangeAvg: Calculates the average True Range over the last 52 periods.
+# PCT: Expresses the average True Range as a percentage
+# of the current closing price.
+# AddLabel: Displays the information on the chart
+# as a label with a yellow background.
+
+#---------------------------------------------------------------------
+#Как работает код:
+#length = 52: Задает длину периода, за который рассчитывается средний диапазон.
+#range = high - low: Вычисляет диапазон для каждого периода.
+#avgRange: Находит средний диапазон за последние 52 периода.
+#avgClose: Рассчитывает среднюю цену закрытия за тот же период.
+#pctRange: Выражает средний диапазон в процентах от средней цены закрытия.
+#AddLabel: Выводит информацию на график в виде метки с желтым фоном.

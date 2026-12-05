@@ -1,0 +1,318 @@
+# Gamma Squeeze Signal Chart for Thinkorswim
+# TradingWise Intelligence™
+
+declare upper;
+
+# Input parameters / Входные параметры
+
+input gammaThreshold = 0.015;
+input showLabel = yes;
+
+input showPeak1 = yes;
+input showPeak2 = yes;
+input showPeak3 = yes;
+input showRSIExit = yes;
+
+# ==== Gamma Squeeze Logic / Логика Gamma Squeeze ====
+
+def gamma = imp_volatility() * volume / 100000;
+def vol = volume;
+def avgVol = Average(vol, 30);
+def volSpike = vol > avgVol * 1.5;
+
+def iv = imp_volatility();
+def ivRank = (iv - Lowest(iv, 252)) / (Highest(iv, 252) - Lowest(iv, 252));
+def highIV = ivRank > 0.7;
+
+def validPrice = close >= 10;
+def squeeze = volSpike and highIV and gamma > gammaThreshold and validPrice;
+
+def entryBar = if squeeze then BarNumber() else entryBar[1];
+def inTrade = BarNumber() > entryBar and entryBar > 0;
+
+# ==== Post-Entry Peaks / Пики после входа ====
+
+def isPeak = high == Highest(high, 5);
+def isPeakAfterEntry = isPeak and BarNumber() > entryBar;
+
+def resetPeakCount = BarNumber() == entryBar;
+def peakCount = CompoundValue(1,
+    if resetPeakCount then 0
+    else if !inTrade then 0
+    else if isPeakAfterEntry then peakCount[1] + 1
+    else peakCount[1],
+    0);
+
+# First Peak / Первый пик
+
+plot signalOut1 = if inTrade and isPeakAfterEntry and peakCount == 1 and showPeak1 then high else Double.NaN;
+signalOut1.SetPaintingStrategy(PaintingStrategy.BOOLEAN_ARROW_DOWN);
+signalOut1.SetDefaultColor(Color.YELLOW);
+signalOut1.SetLineWeight(1);
+
+# Second Peak / Второй пик
+
+plot signalOut2 = if inTrade and isPeakAfterEntry and peakCount == 2 and showPeak2 then high else Double.NaN;
+signalOut2.SetPaintingStrategy(PaintingStrategy.BOOLEAN_ARROW_DOWN);
+signalOut2.SetDefaultColor(Color.ORANGE);
+signalOut2.SetLineWeight(1);
+
+# Third Peak / Третий пик
+
+plot signalOut3 = if inTrade and isPeakAfterEntry and peakCount == 3 and showPeak3 then high else Double.NaN;
+signalOut3.SetPaintingStrategy(PaintingStrategy.BOOLEAN_ARROW_DOWN);
+signalOut3.SetDefaultColor(Color.MAGENTA);
+signalOut3.SetLineWeight(1);
+
+# Entry Signal / Сигнал входа
+
+plot signalIn = if squeeze then low else Double.NaN;
+signalIn.SetPaintingStrategy(PaintingStrategy.BOOLEAN_ARROW_UP);
+signalIn.SetDefaultColor(Color.CYAN);
+signalIn.SetLineWeight(1);
+
+# ==== RSI Exit Logic / Логика выхода по RSI ====
+
+input length = 14;
+input over_Bought = 70;
+input over_Sold = 30;
+input price = close;
+input averageType = AverageType.WILDERS;
+
+def NetChgAvg = MovingAverage(averageType, price - price[1], length);
+def TotChgAvg = MovingAverage(averageType, AbsValue(price - price[1]), length);
+def ChgRatio = if TotChgAvg != 0 then NetChgAvg / TotChgAvg else 0;
+def RSI = 50 * (ChgRatio + 1);
+
+def rsiExitSignal = RSI crosses below over_Bought and inTrade;
+
+plot signalRSIExit = if showRSIExit and rsiExitSignal then high else Double.NaN;
+signalRSIExit.SetPaintingStrategy(PaintingStrategy.BOOLEAN_ARROW_DOWN);
+signalRSIExit.SetDefaultColor(Color.RED);
+signalRSIExit.SetLineWeight(2);
+
+# ==== Label / Информационная метка ====
+
+AddLabel(showLabel and squeeze, "Gamma Squeeze Candidate", Color.RED);
+
+
+#---------------------------------------------------------------------
+# ENGLISH — HOW THE CODE WORKS
+#---------------------------------------------------------------------
+
+# INDICATOR OVERVIEW
+#
+# This ThinkScript indicator identifies potential Gamma Squeeze
+# candidates using a combination of volume, implied volatility,
+# a custom IV-volume proxy, and price conditions.
+
+# DETECTION CONDITIONS
+#
+# Volume Spike:
+# Current volume must exceed 1.5 times the average volume
+# over the previous 30-bar calculation window.
+#
+# High IV Rank:
+# IV Rank must exceed 70%, calculated using a 252-bar lookback.
+#
+# Gamma Proxy:
+# Calculated as imp_volatility() * volume / 100000.
+# The result must exceed gammaThreshold (default: 0.015).
+#
+# Minimum Price:
+# The closing price must be equal to or greater than $10.
+#
+# All four conditions must be satisfied simultaneously
+# to generate a squeeze candidate signal.
+
+# ENTRY SIGNAL
+#
+# When all conditions are met, the current bar is recorded
+# as entryBar.
+#
+# A CYAN upward arrow is displayed below the signal bar.
+# Each new squeeze signal resets the peak counter.
+
+# POST-ENTRY PEAK DETECTION
+#
+# After the entry signal, the indicator tracks bars whose
+# high equals the highest high within a rolling 5-bar window.
+#
+# The first three qualifying peaks are marked with
+# downward arrows of different colors.
+#
+# YELLOW  — First peak.
+# ORANGE  — Second peak.
+# MAGENTA — Third peak.
+#
+# Each peak can be enabled or disabled independently
+# through the indicator settings.
+#
+# These peaks are rolling highs, not confirmed swing highs.
+
+# RSI EXIT SIGNAL
+#
+# RSI is calculated using a 14-bar period and Wilder's
+# moving average by default.
+#
+# When RSI crosses below the overbought level of 70
+# after an entry signal, a RED downward arrow is displayed.
+#
+# showRSIExit enables or disables this signal.
+#
+# The over_Sold parameter is reserved in the current script
+# and is not used in the exit condition.
+#
+# The RSI exit signal does not reset the internal
+# inTrade state or close an actual position.
+
+# INFORMATION LABEL
+#
+# A RED label displaying "Gamma Squeeze Candidate"
+# appears when all squeeze conditions are satisfied.
+#
+# showLabel controls the visibility of this label.
+
+# SIGNAL COLOR REFERENCE
+#
+# CYAN    — Potential entry signal.
+# YELLOW  — First post-entry peak.
+# ORANGE  — Second post-entry peak.
+# MAGENTA — Third post-entry peak.
+# RED     — RSI exit signal.
+
+# IMPORTANT NOTES
+#
+# The gamma variable is a custom IV-volume proxy.
+# It does not represent actual option gamma,
+# dealer Gamma Exposure (GEX), or dealer positioning.
+#
+# All lookback periods depend on the chart aggregation.
+# For example, 252 bars represent approximately one
+# trading year only on a daily chart.
+#
+# This indicator is designed as an analytical tool.
+# Its signals do not confirm an actual Gamma Squeeze
+# and do not guarantee future price movements.
+#
+# For educational and informational purposes only.
+
+
+#---------------------------------------------------------------------
+# RUSSIAN — ОБЪЯСНЕНИЕ КОДА
+#---------------------------------------------------------------------
+
+# ОПИСАНИЕ ИНДИКАТОРА
+#
+# Данный ThinkScript-индикатор выявляет потенциальные
+# ситуации Gamma Squeeze на основе комбинации объема,
+# подразумеваемой волатильности, условного показателя
+# гаммы и ценового фильтра.
+
+# УСЛОВИЯ ОБНАРУЖЕНИЯ
+#
+# Всплеск объема:
+# Текущий объем должен превышать средний объем
+# за расчетное окно из 30 баров в 1.5 раза.
+#
+# Высокий IV Rank:
+# IV Rank должен превышать 70%.
+# Расчет производится на основе последних 252 баров.
+#
+# Условный показатель гаммы:
+# Рассчитывается по формуле:
+# imp_volatility() * volume / 100000.
+#
+# Полученное значение должно превышать gammaThreshold
+# (по умолчанию 0.015).
+#
+# Минимальная цена:
+# Цена закрытия должна быть равна или выше $10.
+#
+# Для формирования сигнала необходимо одновременное
+# выполнение всех четырех условий.
+
+# СИГНАЛ ВХОДА
+#
+# При выполнении всех условий текущий бар фиксируется
+# в переменной entryBar.
+#
+# Под сигнальным баром отображается голубая стрелка вверх.
+#
+# Каждый новый сигнал squeeze сбрасывает счетчик пиков.
+
+# ОТСЛЕЖИВАНИЕ ПИКОВ ПОСЛЕ ВХОДА
+#
+# После сигнала входа индикатор отслеживает бары,
+# максимальная цена которых равна максимальной цене
+# в скользящем окне из 5 баров.
+#
+# Первые три таких пика отмечаются стрелками вниз
+# соответствующего цвета.
+#
+# ЖЕЛТЫЙ     — Первый пик.
+# ОРАНЖЕВЫЙ  — Второй пик.
+# ПУРПУРНЫЙ  — Третий пик.
+#
+# Отображение каждого пика можно независимо включать
+# или отключать в настройках индикатора.
+#
+# Эти пики являются скользящими максимумами,
+# а не подтвержденными локальными вершинами.
+
+# СИГНАЛ ВЫХОДА ПО RSI
+#
+# RSI рассчитывается за 14 баров с использованием
+# скользящей средней Уайлдера по умолчанию.
+#
+# Если после сигнала входа RSI пересекает уровень
+# перекупленности 70 сверху вниз, на графике
+# появляется красная стрелка вниз.
+#
+# Параметр showRSIExit позволяет включить или отключить
+# отображение данного сигнала.
+#
+# Параметр over_Sold предусмотрен в текущей версии,
+# но не используется в условии выхода.
+#
+# Сигнал выхода по RSI не сбрасывает состояние inTrade
+# и не закрывает фактическую торговую позицию.
+
+# ИНФОРМАЦИОННАЯ МЕТКА
+#
+# При выполнении всех условий squeeze появляется
+# красная метка "Gamma Squeeze Candidate".
+#
+# Параметр showLabel управляет отображением метки.
+
+# ЦВЕТОВОЕ ОБОЗНАЧЕНИЕ СИГНАЛОВ
+#
+# ГОЛУБОЙ    — Потенциальный сигнал входа.
+# ЖЕЛТЫЙ     — Первый пик после входа.
+# ОРАНЖЕВЫЙ  — Второй пик после входа.
+# ПУРПУРНЫЙ  — Третий пик после входа.
+# КРАСНЫЙ    — Сигнал выхода по RSI.
+
+# ВАЖНЫЕ ПРИМЕЧАНИЯ
+#
+# Переменная gamma является условным показателем,
+# основанным на подразумеваемой волатильности и объеме.
+#
+# Она не представляет фактическую гамму опционов,
+# Gamma Exposure (GEX) или позиционирование дилеров.
+#
+# Все расчетные периоды зависят от таймфрейма графика.
+# Например, 252 бара соответствуют примерно одному
+# торговому году только на дневном графике.
+#
+# Индикатор предназначен для аналитических целей.
+# Его сигналы не подтверждают фактический Gamma Squeeze
+# и не гарантируют дальнейшего движения цены.
+#
+# Только для образовательных и информационных целей.
+
+
+#---------------------------------------------------------------------
+# TradingWise Intelligence™
+# Price Action | Volatility | Options | Market Structure
+#---------------------------------------------------------------------

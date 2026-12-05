@@ -1,0 +1,128 @@
+# IV Percentile Script for Thinkorswim
+
+# Input / Входные параметры
+input lookback = 252; # Lookback period (1 year on a daily chart)
+                      # Период расчета (1 год на дневном графике)
+
+# Implied Volatility / Подразумеваемая волатильность
+def iv = imp_volatility;
+
+# Count periods when IV was below the current IV
+# Подсчет периодов, когда IV была ниже текущей
+
+def daysBelow = fold i = 0 to lookback with count do
+    count + (if iv > GetValue(iv, i) then 1 else 0);
+
+# Calculate IV Percentile
+# Расчет IV Percentile
+
+def ivPercentile = (daysBelow / lookback) * 100;
+
+# Label with conditional colors
+# Метка с условным изменением цвета
+
+AddLabel(yes, "IV Percentile: " + Round(ivPercentile, 2) + "%",
+    if IVPercentile > 70 then Color.RED
+    else if IVPercentile > 50 then Color.MAGENTA
+    else Color.WHITE);
+
+# Alerts for IV Percentile thresholds
+# Звуковые уведомления при достижении пороговых значений
+
+#Alert(ivPercentile > 80, "IV Percentile above 80%", Alert.BAR, Sound.Ding);
+#Alert(ivPercentile < 20, "IV Percentile below 20%", Alert.BAR, Sound.Ding);
+
+
+#---------------------------------------------------------------------
+# ENGLISH — HOW THE CODE WORKS
+#---------------------------------------------------------------------
+
+# lookback:
+# Specifies the number of bars used for the calculation.
+# 252 daily bars represent approximately one trading year.
+
+# fold:
+# Iterates through IV values within the specified lookback period.
+
+# GetValue(iv, i):
+# Retrieves the IV value at each bar offset.
+
+# daysBelow:
+# Counts the number of bars where IV was strictly below
+# the current implied volatility.
+
+# ivPercentile:
+# Calculates the percentage of bars with IV below
+# the current implied volatility.
+
+# AddLabel:
+# Displays the IV Percentile on the chart,
+# rounded to two decimal places.
+
+# Label colors:
+# RED     — IV Percentile above 70%.
+# MAGENTA — IV Percentile above 50% and up to 70%.
+# WHITE   — IV Percentile at or below 50%.
+
+# Alert function:
+# First parameter: The logical condition that triggers the alert.
+# Second parameter: The message displayed in the notification.
+# Third parameter: Alert frequency (Alert.BAR means once per bar).
+# Fourth parameter: The sound played when the alert is triggered.
+
+# Alert conditions:
+# ivPercentile > 80: Triggers an alert when IV Percentile
+# exceeds 80%.
+# ivPercentile < 20: Triggers an alert when IV Percentile
+# falls below 20%.
+
+# Alerts are disabled by default.
+# Remove the leading # to enable them.
+
+
+#---------------------------------------------------------------------
+# RUSSIAN — ОБЪЯСНЕНИЕ КОДА
+#---------------------------------------------------------------------
+
+# lookback:
+# Задает количество баров для расчета.
+# 252 дневных бара соответствуют примерно одному торговому году.
+
+# fold:
+# Используется для итерации по значениям IV
+# в пределах указанного периода.
+
+# GetValue(iv, i):
+# Получает значение IV для каждого смещения относительно
+# текущего бара.
+
+# daysBelow:
+# Подсчитывает количество баров, на которых IV
+# была строго ниже текущей подразумеваемой волатильности.
+
+# ivPercentile:
+# Рассчитывает процент баров, на которых IV
+# была ниже текущей подразумеваемой волатильности.
+
+# AddLabel:
+# Отображает значение IV Percentile на графике
+# с округлением до двух знаков после запятой.
+
+# Цвета метки:
+# RED     — IV Percentile выше 70%.
+# MAGENTA — IV Percentile выше 50%, но не более 70%.
+# WHITE   — IV Percentile 50% и ниже.
+
+# Функция Alert:
+# Первый параметр — логическое условие активации сигнала.
+# Второй параметр — текст уведомления.
+# Третий параметр — частота уведомлений
+# (Alert.BAR означает одно уведомление за бар).
+# Четвертый параметр — воспроизводимый звуковой сигнал.
+
+# Условия уведомлений:
+# ivPercentile > 80: Сигнал, если IV Percentile превышает 80%.
+# ivPercentile < 20: Сигнал, если IV Percentile ниже 20%.
+
+# По умолчанию уведомления отключены.
+# Для активации необходимо удалить символ # перед Alert.
