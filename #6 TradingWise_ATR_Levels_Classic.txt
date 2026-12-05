@@ -1,0 +1,360 @@
+# ============================================================
+# ENGLISH — HOW THE CODE WORKS
+# ============================================================
+
+# INDICATOR OVERVIEW
+#
+# TradingWise ATR Levels is designed to visualize potential
+# price movement ranges based on the Average True Range (ATR)
+# and a selected reference price (Anchor).
+#
+# The indicator displays six horizontal volatility levels:
+#
+# ATR +1 / +2 / +3
+# ATR -1 / -2 / -3
+#
+# These levels help traders evaluate price expansion,
+# volatility, potential price objectives, and risk exposure.
+
+
+# ATR CALCULATION
+#
+# Default ATR Length: 5
+#
+# ATR is calculated using a simple moving average of
+# the True Range of the last five completed daily bars.
+#
+# The current unfinished daily bar is excluded.
+#
+# ATR = Average(Daily True Range[1], atrLength)
+#
+# Daily ATR is used regardless of the intraday chart timeframe.
+#
+# This version uses a simple moving average rather than
+# Wilder's smoothing method.
+
+
+# ANCHOR MODES
+#
+# PreviousClose:
+#     Uses the previous daily closing price.
+#     Default mode.
+#
+# TodayOpen:
+#     Uses the current daily opening price.
+#
+# CustomEntry:
+#     Uses a manually specified reference or entry price.
+#     If the custom price is zero or negative,
+#     the previous daily close is used instead.
+
+
+# ATR LEVELS
+#
+# Upper Levels:
+#
+# ATR +1 = Anchor + ATR
+# ATR +2 = Anchor + ATR * 2
+# ATR +3 = Anchor + ATR * 3
+#
+# Lower Levels:
+#
+# ATR -1 = Anchor - ATR
+# ATR -2 = Anchor - ATR * 2
+# ATR -3 = Anchor - ATR * 3
+#
+# ATR x 1 = 100% of the measured ATR
+# ATR x 2 = 200% of the measured ATR
+# ATR x 3 = 300% of the measured ATR
+
+
+# CALCULATION EXAMPLE
+#
+# Anchor = $100
+# Daily ATR = $2
+#
+# ATR +3 = $106
+# ATR +2 = $104
+# ATR +1 = $102
+#
+# Anchor = $100
+#
+# ATR -1 = $98
+# ATR -2 = $96
+# ATR -3 = $94
+
+
+# VISUAL SETTINGS
+#
+# GREEN:
+#     Upper ATR levels.
+#
+# LIGHT RED:
+#     Lower ATR levels.
+#
+# CYAN:
+#     Current ATR information.
+#
+# showUpperLevels:
+#     Enables or disables upper ATR levels.
+#
+# showLowerLevels:
+#     Enables or disables lower ATR levels.
+#
+# showLevelNames:
+#     Displays level names using chart bubbles.
+#
+# showInExpansionArea:
+#     Displays ATR levels in the right expansion area
+#     instead of covering historical price action.
+#
+# lineLengthBars:
+#     Controls the horizontal length of the levels.
+#     Default: 25 bars.
+#
+# lineWeight:
+#     Controls line thickness.
+#     Default: 2.
+#
+# The chart must have sufficient right expansion space
+# to display all lines and bubbles in expansion mode.
+
+
+# INFORMATION LABELS
+#
+# ATR:
+#     Current calculated daily ATR in price units.
+#
+# Anchor:
+#     Selected reference price.
+#
+# ATR +1/-1:
+#     Displays the first upper and lower ATR levels.
+#
+# Anchor label colors:
+#
+# LIGHT GRAY — Previous Close mode.
+# YELLOW     — Today Open mode.
+# ORANGE     — Custom Entry mode.
+
+
+# PRACTICAL APPLICATION
+#
+# - Daily volatility analysis.
+# - Price expansion monitoring.
+# - Potential price objectives.
+# - Position and risk management.
+# - Options strike analysis.
+# - Reference levels for intraday trading.
+#
+# The indicator keeps the chart clean by displaying
+# short horizontal lines instead of extending them
+# across the entire price chart.
+
+
+# IMPORTANT NOTES
+#
+# ATR measures historical price movement,
+# not market direction.
+#
+# ATR levels are volatility-based reference levels,
+# not guaranteed support or resistance levels.
+#
+# ATR multiples do not represent statistical
+# probabilities or standard deviations.
+#
+# A price reaching ATR +1 or ATR -1 does not mean
+# that further movement is impossible.
+#
+# Anchor and ATR values are taken from the last real bar
+# and used consistently across the displayed levels.
+#
+# Designed for daily and intraday time-based charts.
+#
+# For educational and informational purposes only.
+
+
+# ============================================================
+# RUSSIAN — ОБЪЯСНЕНИЕ КОДА
+# ============================================================
+
+# ОПИСАНИЕ ИНДИКАТОРА
+#
+# TradingWise ATR Levels предназначен для визуализации
+# потенциальных диапазонов движения цены на основе
+# Average True Range (ATR) и выбранной опорной цены (Anchor).
+#
+# Индикатор отображает шесть горизонтальных уровней:
+#
+# ATR +1 / +2 / +3
+# ATR -1 / -2 / -3
+#
+# Эти уровни помогают оценивать расширение ценового
+# диапазона, волатильность, потенциальные ценовые
+# ориентиры и торговые риски.
+
+
+# РАСЧЕТ ATR
+#
+# Период ATR по умолчанию: 5.
+#
+# ATR рассчитывается как простая скользящая средняя
+# True Range за последние пять завершенных дневных баров.
+#
+# Текущий незавершенный дневной бар исключается.
+#
+# ATR = Average(Daily True Range[1], atrLength)
+#
+# Независимо от внутридневного таймфрейма графика
+# используется дневной ATR.
+#
+# В данной версии применяется простая скользящая
+# средняя, а не метод сглаживания Уайлдера.
+
+
+# РЕЖИМЫ ОПОРНОЙ ЦЕНЫ (ANCHOR)
+#
+# PreviousClose:
+#     Цена закрытия предыдущего торгового дня.
+#     Режим по умолчанию.
+#
+# TodayOpen:
+#     Цена открытия текущего торгового дня.
+#
+# CustomEntry:
+#     Вручную заданная опорная цена или цена входа.
+#     Если заданная цена равна нулю или отрицательная,
+#     используется закрытие предыдущего дня.
+
+
+# УРОВНИ ATR
+#
+# Верхние уровни:
+#
+# ATR +1 = Anchor + ATR
+# ATR +2 = Anchor + ATR * 2
+# ATR +3 = Anchor + ATR * 3
+#
+# Нижние уровни:
+#
+# ATR -1 = Anchor - ATR
+# ATR -2 = Anchor - ATR * 2
+# ATR -3 = Anchor - ATR * 3
+#
+# ATR x 1 = 100% расчетного ATR
+# ATR x 2 = 200% расчетного ATR
+# ATR x 3 = 300% расчетного ATR
+
+
+# ПРИМЕР РАСЧЕТА
+#
+# Anchor = $100
+# Дневной ATR = $2
+#
+# ATR +3 = $106
+# ATR +2 = $104
+# ATR +1 = $102
+#
+# Anchor = $100
+#
+# ATR -1 = $98
+# ATR -2 = $96
+# ATR -3 = $94
+
+
+# ВИЗУАЛЬНЫЕ НАСТРОЙКИ
+#
+# ЗЕЛЕНЫЙ:
+#     Верхние уровни ATR.
+#
+# СВЕТЛО-КРАСНЫЙ:
+#     Нижние уровни ATR.
+#
+# ГОЛУБОЙ:
+#     Информация о текущем ATR.
+#
+# showUpperLevels:
+#     Включение или отключение верхних уровней.
+#
+# showLowerLevels:
+#     Включение или отключение нижних уровней.
+#
+# showLevelNames:
+#     Отображение названий уровней на графике.
+#
+# showInExpansionArea:
+#     Отображение уровней в свободной области
+#     справа от текущей цены.
+#
+# lineLengthBars:
+#     Длина горизонтальных линий.
+#     По умолчанию: 25 баров.
+#
+# lineWeight:
+#     Толщина линий.
+#     По умолчанию: 2.
+#
+# Для отображения всех линий и названий необходимо
+# достаточное количество свободных баров
+# в правой области графика (Expansion Area).
+
+
+# ИНФОРМАЦИОННЫЕ МЕТКИ
+#
+# ATR:
+#     Рассчитанный дневной ATR в единицах цены.
+#
+# Anchor:
+#     Выбранная опорная цена.
+#
+# ATR +1/-1:
+#     Значения первого верхнего и нижнего уровня.
+#
+# Цвета метки Anchor:
+#
+# СВЕТЛО-СЕРЫЙ — Previous Close.
+# ЖЕЛТЫЙ       — Today Open.
+# ОРАНЖЕВЫЙ    — Custom Entry.
+
+
+# ПРАКТИЧЕСКОЕ ПРИМЕНЕНИЕ
+#
+# - Анализ дневной волатильности.
+# - Контроль расширения ценового диапазона.
+# - Определение потенциальных ценовых ориентиров.
+# - Управление позициями и рисками.
+# - Анализ страйков опционов.
+# - Ориентиры для внутридневной торговли.
+#
+# Благодаря коротким горизонтальным линиям индикатор
+# не перегружает основную область ценового графика.
+
+
+# ВАЖНЫЕ ПРИМЕЧАНИЯ
+#
+# ATR измеряет исторический диапазон движения цены,
+# а не направление рынка.
+#
+# Уровни ATR являются ориентирами волатильности,
+# а не гарантированными уровнями поддержки
+# или сопротивления.
+#
+# Множители ATR не являются статистическими
+# вероятностями или стандартными отклонениями.
+#
+# Достижение ценой ATR +1 или ATR -1 не означает,
+# что дальнейшее движение невозможно.
+#
+# Значения Anchor и ATR берутся с последнего реального
+# бара и используются для всех отображаемых уровней.
+#
+# Индикатор предназначен для дневных и внутридневных
+# графиков с временной агрегацией.
+#
+# Только для образовательных и информационных целей.
+
+
+# ============================================================
+# TradingWise Intelligence™
+# Price Action | Volatility | Options | Market Structure
+# ============================================================
